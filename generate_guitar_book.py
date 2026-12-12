@@ -1,17 +1,15 @@
 import os
+import textwrap
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 
-# KDP 8.5 x 11 inch Paperback Specifications (120 Pages, White Paper)
 PAGE_WIDTH, PAGE_HEIGHT = letter  # 612 x 792 points (8.5 x 11 inches)
-MARGIN_INNER = 54  # 0.75 inch inside gutter margin
-MARGIN_OUTER = 45  # 0.625 inch outer margin
+MARGIN_INNER = 54
+MARGIN_OUTER = 45
 MARGIN_TOP = 54
 MARGIN_BOTTOM = 54
 
-# Authentic Guitar Chords Data: (Name, Subtitle, Frets list for E A D G B E, Fingers list)
-# -1 = X (Muted), 0 = O (Open), 1-4 = Fret number
 CHORDS_DATA = [
     ("C Major", "Bright & Warm Foundation", [-1, 3, 2, 0, 1, 0], ["", "3", "2", "", "1", ""]),
     ("G Major", "Full Acoustic Resonance", [3, 2, 0, 0, 0, 3], ["2", "1", "", "", "", "3"]),
@@ -28,78 +26,142 @@ CHORDS_DATA = [
 ]
 
 STRUMMING_PATTERNS = [
-    ("1. The Campfire Groove", "4/4 Time | Tempo: 85-100 BPM", "D   -   D   U   -   U   D   U",
-     "Count: 1  (2)  &  (3)  &   4   &  | Keep your wrist loose on the missed beats (2 and 3)."),
-    ("2. Acoustic Pop Ballad", "4/4 Time | Tempo: 70-85 BPM", "D   -   D   -   D   U   D   U",
-     "Count: 1   2   3   &   4   &  | Emphasize beats 2 and 4 slightly for a natural snare-drum feel."),
-    ("3. Upbeat Folk & Country", "4/4 Time | Tempo: 110-130 BPM", "D   -   D   U   D   -   D   U",
-     "Count: 1   2   &   3   4   &  | Aim for only the bass strings on beat 1 and 3, full chord on 2 and 4."),
-    ("4. Slow 6/8 Waltz", "6/8 Time | Tempo: 60-75 BPM", "D   -   -   D   U   D   -   -   D   U",
-     "Count: 1   2   3   4   5   6  | Accent beat 1 and beat 4 heavily. Ideal for romantic ballads."),
-    ("5. Muted Percussive Rhythm", "4/4 Time | Tempo: 95-110 BPM", "D   X   U   -   U   X   U",
-     "Count: 1   2   &  (3)  &   4   &  | 'X' means lightly rest your palm on the strings while strumming for a 'chick' sound."),
-    ("6. Driving Indie Rock", "4/4 Time | Tempo: 120-140 BPM", "D   D   U   U   D   U",
-     "Count: 1   2   &  (3)  &   4   &  | Keep your strumming hand moving in a steady down-up pendulum motion without stopping."),
+    ("01. THE CAMPFIRE GROOVE", "4/4 TIME  •  85–100 BPM  •  ALL-PURPOSE POP & ROCK",
+     ["D", "-", "D", "U", "-", "U", "D", "U"],
+     ["1", "(2)", "&", "(3)", "&", "4", "&", ""],
+     "Keep your strumming wrist moving like a steady pendulum. On beats 2 and 3, let your pick pass over the strings without touching them."),
+    ("02. ACOUSTIC POP BALLAD", "4/4 TIME  •  70–85 BPM  •  SLOW & EMOTIONAL",
+     ["D", "-", "D", "-", "D", "U", "D", "U"],
+     ["1", "2", "3", "&", "4", "&", "", ""],
+     "Accent beats 2 and 4 slightly harder to mimic a drummer's snare hit. Ideal for romantic singer-songwriter tracks."),
+    ("03. UPBEAT FOLK & COUNTRY", "4/4 TIME  •  110–130 BPM  •  ROOT-STRUM FEEL",
+     ["D", "-", "D", "U", "D", "-", "D", "U"],
+     ["1", "2", "&", "3", "4", "&", "", ""],
+     "Pluck only the single lowest bass note of the chord on beats 1 and 3, then brush the full chord cleanly on beats 2 and 4."),
+    ("04. SLOW 6/8 WALTZ", "6/8 TIME  •  60–75 BPM  •  SWAYING RHYTHM",
+     ["D", "-", "-", "D", "U", "D", "-", "-", "D", "U"],
+     ["1", "2", "3", "4", "5", "6", "", "", "", ""],
+     "Count in groups of six. Give beat 1 a strong downstroke and beat 4 a medium downstroke for a classic swaying ballad feel."),
+    ("05. PERCUSSIVE PALM MUTE", "4/4 TIME  •  95–110 BPM  •  MODERN R&B & POP",
+     ["D", "X", "U", "-", "U", "X", "U", "-"],
+     ["1", "2", "&", "(3)", "&", "4", "&", ""],
+     "'X' = Chuck / Palm Mute: Rest the side of your strumming palm lightly against the strings while strumming to create a crisp percussive snap."),
+    ("06. DRIVING INDIE ROCK", "4/4 TIME  •  120–140 BPM  •  HIGH ENERGY",
+     ["D", "D", "U", "U", "D", "U", "-", "-"],
+     ["1", "2", "&", "(3)", "&", "4", "&", ""],
+     "Keep your grip on the pick relaxed so it glides smoothly across the steel strings during fast consecutive upstrokes."),
 ]
 
 EXERCISES = [
-    ("Drill 1: The 1-2-3-4 Spider Walk",
-     "Place Index (1) on 6th string 1st fret, Middle (2) on 2nd fret, Ring (3) on 3rd fret, Pinky (4) on 4th fret. Move down string by string. Keep fingers close to the fretboard—never lift them high into the air."),
-    ("Drill 2: The 60-Second Chord Switch",
-     "Set a timer for 1 minute. Switch cleanly between G Major and C Major. Do not rush; only count switches where every single string rings clearly without buzzing. Record your score daily."),
-    ("Drill 3: Anchor Finger Pivot (Am to C)",
-     "Play A Minor. Notice your Index (1) and Middle (2) fingers stay in the exact same spot when moving to C Major! Only move your Ring (3) finger. Always look for 'anchor fingers' between chords."),
-    ("Drill 4: Bass-Note Picking Accuracy",
-     "Hold a G Major chord. Pluck only the 6th string (root note), then strum the bottom 4 strings. Switch to C Major, pluck the 5th string, then strum. This trains your right hand to find root notes without looking."),
+    ("DRILL 01 // THE 1-2-3-4 SPIDER WALK",
+     "Place Index (1) on 6th string 1st fret, Middle (2) on 2nd fret, Ring (3) on 3rd fret, Pinky (4) on 4th fret. Walk down string by string. Keep fingertips hovering just 5mm above the strings—never lift them high into the air."),
+    ("DRILL 02 // THE 60-SECOND CHORD SWITCH",
+     "Set a timer for 1 minute. Switch cleanly between G Major and C Major. Speed does not matter—only count switches where every string rings clearly without buzzing. Track your daily record in Part VI."),
+    ("DRILL 03 // ANCHOR FINGER PIVOT (Am TO C)",
+     "Form A Minor. Notice your Index (1) and Middle (2) fingers stay glued to the exact same frets when changing to C Major! Only move your Ring (3) finger. Always spot shared 'anchor fingers' before switching."),
+    ("DRILL 04 // BLIND BASS-NOTE TARGETING",
+     "Hold G Major, pluck only the 6th string (root), then strum the bottom 4 strings. Switch to C Major, pluck the 5th string, then strum. This trains your right hand to hit accurate bass notes without looking down."),
 ]
+
+def draw_wrapped_text(c, text, x, y, max_chars, line_height=14, font_name="Helvetica", font_size=9.5, color="#334155"):
+    c.setFont(font_name, font_size)
+    c.setFillColor(colors.HexColor(color))
+    wrapped = textwrap.wrap(text, width=max_chars)
+    for line in wrapped:
+        c.drawString(x, y, line)
+        y -= line_height
+    return y
+
+def draw_modern_header(c, left_m, right_x, chapter_tag, title):
+    c.saveState()
+    c.setFillColor(colors.HexColor("#111827"))
+    c.roundRect(left_m, PAGE_HEIGHT - 88, right_x - left_m, 44, 6, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#F59E0B"))
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(left_m + 14, PAGE_HEIGHT - 60, chapter_tag.upper())
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 15)
+    c.drawString(left_m + 14, PAGE_HEIGHT - 78, title)
+    c.restoreState()
+
+def draw_pro_tip_box(c, left_m, right_x, y, tip_text):
+    c.saveState()
+    box_w = right_x - left_m
+    c.setFillColor(colors.HexColor("#FEF3C7"))
+    c.setStrokeColor(colors.HexColor("#F59E0B"))
+    c.setLineWidth(1.2)
+    c.roundRect(left_m, y - 42, box_w, 46, 5, stroke=1, fill=1)
+    c.setFillColor(colors.HexColor("#B45309"))
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(left_m + 12, y - 13, "STUDIO PRO TIP:")
+    draw_wrapped_text(c, tip_text, left_m + 12, y - 26, max_chars=88, line_height=12, font_size=9, color="#78350F")
+    c.restoreState()
 
 def draw_footer(c, page_num, section_title):
     c.saveState()
-    c.setStrokeColor(colors.HexColor("#CCCCCC"))
-    c.setLineWidth(0.5)
+    c.setStrokeColor(colors.HexColor("#CBD5E1"))
+    c.setLineWidth(0.6)
     c.line(MARGIN_OUTER, MARGIN_BOTTOM - 15, PAGE_WIDTH - MARGIN_OUTER, MARGIN_BOTTOM - 15)
-    c.setFont("Helvetica", 8.5)
-    c.setFillColor(colors.HexColor("#555555"))
+    c.setFont("Helvetica-Bold", 8.5)
+    c.setFillColor(colors.HexColor("#475569"))
     if page_num % 2 == 0:
-        c.drawString(MARGIN_OUTER, MARGIN_BOTTOM - 28, f"{page_num}   |   {section_title}")
+        c.drawString(MARGIN_OUTER, MARGIN_BOTTOM - 28, f"{page_num:02d}   |   {section_title.upper()}")
     else:
-        c.drawRightString(PAGE_WIDTH - MARGIN_OUTER, MARGIN_BOTTOM - 28, f"{section_title}   |   {page_num}")
+        c.drawRightString(PAGE_WIDTH - MARGIN_OUTER, MARGIN_BOTTOM - 28, f"{section_title.upper()}   |   {page_num:02d}")
     c.restoreState()
 
 def draw_chord_box(c, x, y, name, subtitle, frets, fingers):
     c.saveState()
-    box_w = 155
-    box_h = 185
-    c.setStrokeColor(colors.HexColor("#D0D7DE"))
-    c.setFillColor(colors.HexColor("#FAFAFA"))
-    c.roundRect(x, y, box_w, box_h, 6, stroke=1, fill=1)
+    box_w = 158
+    box_h = 186
+    # Shadow effect
+    c.setFillColor(colors.HexColor("#E2E8F0"))
+    c.roundRect(x + 2, y - 2, box_w, box_h, 7, stroke=0, fill=1)
+    # Main card
+    c.setStrokeColor(colors.HexColor("#94A3B8"))
+    c.setLineWidth(0.8)
+    c.setFillColor(colors.white)
+    c.roundRect(x, y, box_w, box_h, 7, stroke=1, fill=1)
 
-    c.setFillColor(colors.HexColor("#111111"))
-    c.setFont("Helvetica-Bold", 12)
-    c.drawCentredString(x + box_w / 2, y + box_h - 20, name)
-    c.setFont("Helvetica-Oblique", 7.5)
-    c.setFillColor(colors.HexColor("#555555"))
-    c.drawCentredString(x + box_w / 2, y + box_h - 31, subtitle)
+    # Dark header strip on card
+    c.setFillColor(colors.HexColor("#1E293B"))
+    c.roundRect(x, y + box_h - 36, box_w, 36, 7, stroke=0, fill=1)
+    c.rect(x, y + box_h - 36, box_w, 12, stroke=0, fill=1)
 
-    grid_x = x + 32
-    grid_y = y + 32
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawCentredString(x + box_w / 2, y + box_h - 17, name)
+    c.setFont("Helvetica", 7.2)
+    c.setFillColor(colors.HexColor("#FBBF24"))
+    c.drawCentredString(x + box_w / 2, y + box_h - 29, subtitle)
+
+    grid_x = x + 34
+    grid_y = y + 30
     grid_w = 90
-    grid_h = 100
+    grid_h = 98
     string_spacing = grid_w / 5.0
     fret_spacing = grid_h / 4.0
 
-    c.setStrokeColor(colors.black)
-    c.setLineWidth(3.0)
+    # Fret numbers on left
+    c.setFont("Helvetica-Bold", 7)
+    c.setFillColor(colors.HexColor("#64748B"))
+    for f in range(1, 5):
+        fy = grid_y + grid_h - (f * fret_spacing) + (fret_spacing / 2.0) - 2.5
+        c.drawRightString(grid_x - 7, fy, f"{f}fr")
+
+    # Nut
+    c.setStrokeColor(colors.HexColor("#0F172A"))
+    c.setLineWidth(3.2)
     c.line(grid_x, grid_y + grid_h, grid_x + grid_w, grid_y + grid_h)
 
-    c.setLineWidth(1.0)
+    c.setLineWidth(0.9)
     for f in range(1, 5):
         fy = grid_y + grid_h - (f * fret_spacing)
         c.line(grid_x, fy, grid_x + grid_w, fy)
 
     for s in range(6):
         sx = grid_x + (s * string_spacing)
-        c.setLineWidth(1.4 - (s * 0.14))
+        c.setLineWidth(1.5 - (s * 0.15))
         c.line(sx, grid_y, sx, grid_y + grid_h)
 
     string_names = ["E", "A", "D", "G", "B", "e"]
@@ -108,26 +170,26 @@ def draw_chord_box(c, x, y, name, subtitle, frets, fingers):
         fret = frets[s]
         finger = fingers[s]
 
-        c.setFont("Helvetica", 7.5)
-        c.setFillColor(colors.HexColor("#444444"))
-        c.drawCentredString(sx, grid_y - 12, string_names[s])
+        c.setFont("Helvetica-Bold", 7.5)
+        c.setFillColor(colors.HexColor("#334155"))
+        c.drawCentredString(sx, grid_y - 13, string_names[s])
 
         if fret == -1:
             c.setFont("Helvetica-Bold", 9)
-            c.setFillColor(colors.HexColor("#B91C1C"))
+            c.setFillColor(colors.HexColor("#DC2626"))
             c.drawCentredString(sx, grid_y + grid_h + 6, "X")
         elif fret == 0:
             c.setFont("Helvetica-Bold", 9)
-            c.setFillColor(colors.HexColor("#15803D"))
+            c.setFillColor(colors.HexColor("#16A34A"))
             c.drawCentredString(sx, grid_y + grid_h + 6, "O")
         elif 1 <= fret <= 4:
             dot_y = grid_y + grid_h - (fret * fret_spacing) + (fret_spacing / 2.0)
-            c.setFillColor(colors.HexColor("#111827"))
-            c.circle(sx, dot_y, 7.5, stroke=0, fill=1)
+            c.setFillColor(colors.HexColor("#D97706"))
+            c.circle(sx, dot_y, 7.8, stroke=0, fill=1)
             if finger:
                 c.setFillColor(colors.white)
-                c.setFont("Helvetica-Bold", 8)
-                c.drawCentredString(sx, dot_y - 2.8, finger)
+                c.setFont("Helvetica-Bold", 8.5)
+                c.drawCentredString(sx, dot_y - 3, finger)
 
     c.restoreState()
 
@@ -137,20 +199,21 @@ def build_interior_pdf(filename):
     c.setAuthor("Md Moinul Islam")
 
     # --- PAGE 1: HALF TITLE ---
+    c.setFillColor(colors.HexColor("#0F172A"))
     c.setFont("Helvetica-Bold", 24)
     c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.62, "THE ULTIMATE BEGINNER'S")
     c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.57, "ACOUSTIC GUITAR")
-    c.setFont("Helvetica", 18)
-    c.setFillColor(colors.HexColor("#444444"))
+    c.setFont("Helvetica-Bold", 16)
+    c.setFillColor(colors.HexColor("#D97706"))
     c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.52, "CHORD & PRACTICE GUIDE")
     c.showPage()
 
     # --- PAGE 2: COPYRIGHT & EDITION ---
     c.setFont("Helvetica-Bold", 11)
-    c.setFillColor(colors.black)
+    c.setFillColor(colors.HexColor("#0F172A"))
     c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 120, "The Ultimate Beginner's Acoustic Guitar Chord & Practice Guide")
     c.setFont("Helvetica", 9.5)
-    c.setFillColor(colors.HexColor("#333333"))
+    c.setFillColor(colors.HexColor("#334155"))
     lines = [
         "Copyright © 2026 by Md Moinul Islam. All rights reserved.",
         "",
@@ -159,9 +222,9 @@ def build_interior_pdf(filename):
         "methods, without the prior written permission of the author, except in the case of",
         "brief quotations embodied in critical reviews and personal practice use.",
         "",
-        "First Edition: 2026",
-        "Standard Tuning Reference: E2 - A2 - D3 - G3 - B3 - E4 (A = 440 Hz)",
-        "Printed on Acid-Free Paper for Musicians & Students."
+        "Studio & Practice Edition  •  First Printing 2026",
+        "Standard Concert Pitch Reference: A4 = 440 Hz (E2 - A2 - D3 - G3 - B3 - E4)",
+        "Printed on Archival-Grade Paper for Musicians, Songwriters & Students."
     ]
     y = PAGE_HEIGHT - 150
     for line in lines:
@@ -169,221 +232,236 @@ def build_interior_pdf(filename):
         y -= 15
     c.showPage()
 
-    # --- PAGE 3: FULL TITLE PAGE ---
-    c.setLineWidth(2)
-    c.setStrokeColor(colors.HexColor("#111827"))
-    c.rect(MARGIN_INNER, MARGIN_BOTTOM, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, PAGE_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM)
-    c.setFont("Helvetica-Bold", 28)
+    # --- PAGE 3: MODERN TITLE PAGE ---
     c.setFillColor(colors.HexColor("#111827"))
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.68, "THE ULTIMATE BEGINNER'S")
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.63, "ACOUSTIC GUITAR")
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.58, "CHORD & PRACTICE GUIDE")
+    c.rect(MARGIN_INNER, PAGE_HEIGHT - 290, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 210, stroke=0, fill=1)
 
-    c.setLineWidth(1)
-    c.line(PAGE_WIDTH * 0.25, PAGE_HEIGHT * 0.54, PAGE_WIDTH * 0.75, PAGE_HEIGHT * 0.54)
+    c.setFillColor(colors.HexColor("#F59E0B"))
+    c.setFont("Helvetica-Bold", 11)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 120, "MODERN STUDIO & PRACTICE HANDBOOK")
 
-    c.setFont("Helvetica", 12)
-    c.setFillColor(colors.HexColor("#374151"))
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.49, "Master Essential Open Chords, Strumming Patterns,")
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.46, "Finger Exercises, and Daily Songwriting Tabs")
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 26)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 160, "THE ULTIMATE BEGINNER'S")
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 194, "ACOUSTIC GUITAR")
+    c.setFillColor(colors.HexColor("#FBBF24"))
+    c.setFont("Helvetica-Bold", 21)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 228, "CHORD & PRACTICE GUIDE")
+
+    c.setFont("Helvetica", 11.5)
+    c.setFillColor(colors.HexColor("#334155"))
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 340, "Master Essential Open Chords, Fretboard Navigation, Strumming Grooves,")
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 358, "Finger Dexterity Drills, and 100 Songwriting Tablature Worksheets")
+
+    c.setStrokeColor(colors.HexColor("#D97706"))
+    c.setLineWidth(2)
+    c.line(PAGE_WIDTH * 0.35, PAGE_HEIGHT - 410, PAGE_WIDTH * 0.65, PAGE_HEIGHT - 410)
 
     c.setFont("Helvetica-Bold", 14)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT * 0.22, "MD MOINUL ISLAM")
+    c.setFillColor(colors.HexColor("#0F172A"))
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 450, "WRITTEN & ARRANGED BY")
+    c.setFont("Helvetica-Bold", 18)
+    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 475, "MD MOINUL ISLAM")
     c.showPage()
 
     # --- PAGE 4: TABLE OF CONTENTS ---
-    c.setFont("Helvetica-Bold", 20)
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 80, "Table of Contents")
-    c.setLineWidth(1.5)
-    c.line(MARGIN_OUTER, PAGE_HEIGHT - 90, PAGE_WIDTH - MARGIN_OUTER, PAGE_HEIGHT - 90)
-
+    draw_modern_header(c, MARGIN_OUTER, PAGE_WIDTH - MARGIN_OUTER, "Navigation & Curriculum", "Table of Contents")
     toc = [
-        ("Part I: Getting Started & Guitar Setup", "5"),
-        ("   - Anatomy of the Acoustic Guitar & String Gauge Guide", "5"),
-        ("   - Standard Tuning & How to Read Chord Diagrams", "6"),
-        ("Part II: The Essential Open Chord Library (12 Core Chords)", "7"),
-        ("   - Major & Minor Foundation Chords (C, G, D, A, E, Am, Em, Dm)", "7"),
-        ("   - Modern Acoustic & Transition Chords (F, Cadd9, Dsus4, A7)", "9"),
-        ("Part III: Rhythm & Must-Know Strumming Patterns", "11"),
-        ("Part IV: Daily Finger Strength & Transition Drills", "13"),
-        ("Part V: 5 Classic Chord Progressions to Play Instantly", "15"),
-        ("Part VI: 30-Day Practice Tracker & Progress Log", "16"),
-        ("Part VII: Blank Tablature & Songwriting Worksheets", "21"),
+        ("PART I // GETTING STARTED & FRETBOARD MAP", "05"),
+        ("   • String Gauge Selection, Posture & Fret Placement Sweet Spot", "05"),
+        ("   • Standard Tuning & Complete 12-Fret Note Map", "06"),
+        ("PART II // ESSENTIAL OPEN CHORD LIBRARY (12 CORE CHORDS)", "07"),
+        ("   • Foundation Major & Minor Shapes (C, G, D, A, E, Am, Em, Dm)", "07"),
+        ("   • Modern Acoustic & Transition Shapes (F, Cadd9, Dsus4, A7)", "08"),
+        ("   • Songwriting Key Families & Capo Transposition Matrix", "09"),
+        ("PART III // RHYTHM & 6 MUST-KNOW STRUMMING GROOVES", "11"),
+        ("PART IV // DAILY 10-MINUTE FINGER DEXTERITY DRILLS", "13"),
+        ("PART V // 5 HIT CHORD PROGRESSIONS TO PLAY TODAY", "14"),
+        ("PART VI // 30-DAY GUIDED PRACTICE LOGBOOK", "15"),
+        ("PART VII // BLANK TABLATURE & SONGWRITING SHEETS", "21"),
     ]
-    y = PAGE_HEIGHT - 130
+    y = PAGE_HEIGHT - 125
     for title, pg in toc:
-        if title.startswith("Part"):
-            c.setFont("Helvetica-Bold", 11.5)
-            c.setFillColor(colors.HexColor("#111827"))
+        if title.startswith("PART"):
+            c.setFont("Helvetica-Bold", 11)
+            c.setFillColor(colors.HexColor("#0F172A"))
         else:
-            c.setFont("Helvetica", 10.5)
-            c.setFillColor(colors.HexColor("#4B5563"))
+            c.setFont("Helvetica", 10)
+            c.setFillColor(colors.HexColor("#475569"))
         c.drawString(MARGIN_OUTER, y, title)
+        c.setFont("Helvetica-Bold", 10.5)
         c.drawRightString(PAGE_WIDTH - MARGIN_OUTER, y, pg)
         y -= 24
     draw_footer(c, 4, "Table of Contents")
     c.showPage()
 
     # --- PAGE 5: PART I - GETTING STARTED ---
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_INNER, PAGE_HEIGHT - 80, "Part I: Getting Started & Guitar Setup")
-
+    draw_modern_header(c, MARGIN_INNER, PAGE_WIDTH - MARGIN_OUTER, "Part I // Setup & Technique", "Getting Started Without Finger Pain")
     sections_p5 = [
-        ("1. Choosing the Right Strings for Your Fingers",
-         "If your fingertips hurt terribly during your first two weeks, it is completely normal—and often caused by heavy-gauge strings. If you are a beginner on a steel-string acoustic guitar, start with Extra Light (.010-.047) or Custom Light (.011-.052) Phosphor Bronze strings. They require less finger pressure and help you build calluses without unnecessary pain."),
-        ("2. Posture & Thumb Placement",
-         "Rest the waist of the guitar on your right thigh (for right-handed players) and pull the body close to your torso. Avoid resting your fretting-hand palm against the back of the neck. Instead, place the pad of your thumb behind the middle of the neck—this gives your fingers the arch needed to press strings cleanly without muting adjacent strings."),
-        ("3. Fret Placement Rule (The Sweet Spot)",
-         "Never press your finger directly on top of the metal fret wire, and avoid pressing in the far back of the fret box. Place your fingertip just behind the metal fret wire (closer to the guitar body). This requires the least amount of strength and eliminates string buzz."),
+        ("01. Choose the Right String Gauge First",
+         "If your fingertips feel raw during your first two weeks, it is completely normal—and often made worse by heavy factory strings. Switch to Extra Light (.010-.047) or Custom Light (.011-.052) Phosphor Bronze acoustic strings. They require significantly less finger pressure while producing bright, balanced tone."),
+        ("02. Thumb Anchor & Wrist Arch",
+         "Never wrap your palm tightly against the back of the guitar neck like a baseball bat. Place the flat pad of your thumb behind the center of the neck. This naturally arches your fingers so your fingertips come straight down onto the strings without accidentally muting neighboring strings."),
+        ("03. The Fret Wire Sweet Spot",
+         "Do not press directly on top of the metal fret wire (which causes a dull thud), and do not press in the back half of the fret space (which causes metallic buzzing). Place your fingertip just behind the metal fret wire—closest to the guitar body."),
     ]
     y = PAGE_HEIGHT - 125
     for heading, body in sections_p5:
         c.setFont("Helvetica-Bold", 12)
-        c.setFillColor(colors.HexColor("#1F2937"))
+        c.setFillColor(colors.HexColor("#B45309"))
         c.drawString(MARGIN_INNER, y, heading)
         y -= 18
-        c.setFont("Helvetica", 10.5)
-        c.setFillColor(colors.HexColor("#374151"))
-        words = body.split()
-        line = ""
-        for w in words:
-            if c.stringWidth(line + w, "Helvetica", 10.5) < (PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER):
-                line += w + " "
-            else:
-                c.drawString(MARGIN_INNER, y, line)
-                y -= 15
-                line = w + " "
-        c.drawString(MARGIN_INNER, y, line)
-        y -= 30
+        y = draw_wrapped_text(c, body, MARGIN_INNER, y, max_chars=88, line_height=15, font_size=10.2, color="#1E293B")
+        y -= 20
 
-    draw_footer(c, 5, "Part I: Getting Started")
+    draw_pro_tip_box(c, MARGIN_INNER, PAGE_WIDTH - MARGIN_OUTER, 210,
+                     "Practice 15 minutes every single day rather than 2 hours once a week. Your brain builds muscle memory and finger calluses during sleep between short daily sessions.")
+    draw_footer(c, 5, "Setup & Technique")
     c.showPage()
 
-    # --- PAGE 6: STANDARD TUNING & READING DIAGRAMS ---
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 80, "Standard Tuning & Reading Chord Charts")
+    # --- PAGE 6: FRETBOARD NOTE MAP (1st to 12th Fret) ---
+    draw_modern_header(c, MARGIN_OUTER, PAGE_WIDTH - MARGIN_OUTER, "Part I // Fretboard Navigation", "Standard Tuning & 12-Fret Note Map")
+    c.setFont("Helvetica", 10)
+    c.setFillColor(colors.HexColor("#334155"))
+    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 112, "Memorize the notes on the 6th (E) and 5th (A) strings first—they serve as root notes for every chord shape:")
 
-    c.setFont("Helvetica", 10.5)
-    c.setFillColor(colors.HexColor("#374151"))
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 110, "From thickest string (closest to your chin) to thinnest string (closest to the floor):")
-
-    c.setFillColor(colors.HexColor("#F3F4F6"))
-    c.roundRect(MARGIN_OUTER, PAGE_HEIGHT - 210, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 80, 6, stroke=1, fill=1)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.setFont("Helvetica-Bold", 13)
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 155, "6th (E)   —   5th (A)   —   4th (D)   —   3rd (G)   —   2nd (B)   —   1st (e)")
-    c.setFont("Helvetica-Oblique", 10.5)
-    c.setFillColor(colors.HexColor("#4B5563"))
-    c.drawCentredString(PAGE_WIDTH / 2, PAGE_HEIGHT - 182, "Memory Phrase:  Eddie  Ate  Dynamite,  Good  Bye  Eddie")
-
-    legend = [
-        ("O (Green Circle above Nut):", "Play this string OPEN (do not press any fret, let it ring freely)."),
-        ("X (Red Cross above Nut):", "MUTE or skip this string. Do not strum it."),
-        ("1 = Index Finger", "Your pointer finger."),
-        ("2 = Middle Finger", "Your longest finger."),
-        ("3 = Ring Finger", "Your fourth finger."),
-        ("4 = Pinky Finger", "Your little finger (crucial for Cadd9 and G variations)."),
+    fret_notes = [
+        ("1st (e)", ["E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D", "D#", "E"]),
+        ("2nd (B)", ["B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]),
+        ("3rd (G)", ["G", "G#", "A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G"]),
+        ("4th (D)", ["D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D"]),
+        ("5th (A)", ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A"]),
+        ("6th (E)", ["E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D", "D#", "E"]),
     ]
-    y = PAGE_HEIGHT - 250
-    for k, v in legend:
-        c.setFont("Helvetica-Bold", 11)
-        c.setFillColor(colors.HexColor("#111827"))
-        c.drawString(MARGIN_OUTER, y, k)
-        c.setFont("Helvetica", 10.5)
-        c.setFillColor(colors.HexColor("#374151"))
-        c.drawString(MARGIN_OUTER + 175, y, v)
-        y -= 24
+    fb_x = MARGIN_OUTER + 45
+    fb_y = PAGE_HEIGHT - 155
+    col_w = (PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER - 45) / 13.0
+    row_h = 28
 
-    draw_footer(c, 6, "Tuning & Chord Symbols")
+    # Fret Header
+    c.setFillColor(colors.HexColor("#1E293B"))
+    c.rect(MARGIN_OUTER, fb_y, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 24, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#FBBF24"))
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(MARGIN_OUTER + 6, fb_y + 8, "STRING")
+    for f in range(13):
+        label = "OPEN" if f == 0 else str(f)
+        c.drawCentredString(fb_x + f * col_w + col_w / 2, fb_y + 8, label)
+
+    for s_idx, (s_label, notes) in enumerate(fret_notes):
+        ry = fb_y - ((s_idx + 1) * row_h)
+        c.setFillColor(colors.HexColor("#F8FAFC") if s_idx % 2 == 0 else colors.white)
+        c.setStrokeColor(colors.HexColor("#CBD5E1"))
+        c.rect(MARGIN_OUTER, ry, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, row_h, stroke=1, fill=1)
+        c.setFont("Helvetica-Bold", 9)
+        c.setFillColor(colors.HexColor("#0F172A"))
+        c.drawString(MARGIN_OUTER + 6, ry + 10, s_label)
+        for f_idx, note in enumerate(notes):
+            cx = fb_x + f_idx * col_w + col_w / 2
+            if f_idx in [3, 5, 7, 9, 12]:
+                c.setFillColor(colors.HexColor("#FEF3C7"))
+                c.circle(cx, ry + 14, 9.5, stroke=0, fill=1)
+            c.setFont("Helvetica-Bold" if "#" not in note else "Helvetica", 8.5)
+            c.setFillColor(colors.HexColor("#0F172A") if "#" not in note else colors.HexColor("#64748B"))
+            c.drawCentredString(cx, ry + 10, note)
+
+    # Symbol Key
+    y_sym = PAGE_HEIGHT - 385
+    c.setFont("Helvetica-Bold", 12)
+    c.setFillColor(colors.HexColor("#0F172A"))
+    c.drawString(MARGIN_OUTER, y_sym, "How to Read Chord Diagrams in Part II:")
+    legend = [
+        ("O (Green Circle):", "Play OPEN string (let it ring without fretting)."),
+        ("X (Red Cross):", "MUTE or skip string (do not strum)."),
+        ("Fingers 1–4:", "1 = Index  •  2 = Middle  •  3 = Ring  •  4 = Pinky."),
+    ]
+    y_sym -= 22
+    for k, v in legend:
+        c.setFont("Helvetica-Bold", 10)
+        c.setFillColor(colors.HexColor("#B45309"))
+        c.drawString(MARGIN_OUTER, y_sym, k)
+        c.setFont("Helvetica", 10)
+        c.setFillColor(colors.HexColor("#334155"))
+        c.drawString(MARGIN_OUTER + 115, y_sym, v)
+        y_sym -= 20
+
+    draw_footer(c, 6, "Fretboard Note Map")
     c.showPage()
 
     # --- PAGES 7 & 8: ESSENTIAL CHORD LIBRARY ---
     for page_idx in range(2):
         pg_num = 7 + page_idx
         left_m = MARGIN_INNER if pg_num % 2 == 1 else MARGIN_OUTER
-        c.setFont("Helvetica-Bold", 18)
-        c.setFillColor(colors.HexColor("#111827"))
-        title = "Part II: Essential Open Chord Library (1/2)" if page_idx == 0 else "Part II: Essential Open Chord Library (2/2)"
-        c.drawString(left_m, PAGE_HEIGHT - 75, title)
+        right_x = PAGE_WIDTH - MARGIN_OUTER
+        title = "Foundation Major & Minor Chords" if page_idx == 0 else "Modern Acoustic & Transition Chords"
+        draw_modern_header(c, left_m, right_x, f"Part II // Chord Library ({page_idx+1}/2)", title)
 
         subset = CHORDS_DATA[page_idx * 6 : (page_idx + 1) * 6]
         for idx, (cname, csub, frets, fingers) in enumerate(subset):
             col = idx % 3
             row = idx // 3
             bx = left_m + col * 172
-            by = PAGE_HEIGHT - 295 - (row * 215)
+            by = PAGE_HEIGHT - 305 - (row * 212)
             draw_chord_box(c, bx, by, cname, csub, frets, fingers)
 
-        c.setFont("Helvetica-Oblique", 9.5)
-        c.setFillColor(colors.HexColor("#4B5563"))
-        c.drawString(left_m, MARGIN_BOTTOM + 20, "Practice Tip: Pluck each string one by one after forming the chord to check for muted or buzzing notes.")
+        draw_pro_tip_box(c, left_m, right_x, 125,
+                         "Arpeggio Test: After forming any chord above, pluck each string individually from top to bottom. If a string buzzes, curve your finger knuckle slightly more.")
         draw_footer(c, pg_num, "Essential Chord Library")
         c.showPage()
 
-    # --- PAGE 9: CHORD FAMILIES & KEYS CHEAT SHEET ---
+    # --- PAGE 9: SONGWRITING KEYS ---
+    draw_modern_header(c, MARGIN_INNER, PAGE_WIDTH - MARGIN_OUTER, "Part II // Music Theory Made Simple", "Songwriting Key Families Cheat Sheet")
     keys_data = [
-        ("Key of G Major (The Acoustic Singer-Songwriter Key)", "G Major  •  A Minor  •  B Minor  •  C Major  •  D Major  •  E Minor",
-         "90% of acoustic pop and country songs are written in the Key of G. Mastering G, C, D, and Em unlocks thousands of songs immediately."),
-        ("Key of C Major (The Piano-Friendly Key)", "C Major  •  D Minor  •  E Minor  •  F Major  •  G Major  •  A Minor",
+        ("KEY OF G MAJOR  —  The Acoustic Singer-Songwriter Standard", "G Major   •   A Minor   •   B Minor   •   C Major   •   D Major   •   E Minor",
+         "Over 80% of acoustic pop, country, and folk hits use chords from this family. Mastering G, C, D, and Em unlocks hundreds of songs immediately."),
+        ("KEY OF C MAJOR  —  Natural & Piano-Friendly", "C Major   •   D Minor   •   E Minor   •   F Major   •   G Major   •   A Minor",
          "Contains zero sharps or flats. Use the easy 4-string F Major shape until your index finger builds strength for full barre chords."),
-        ("Key of D Major (Bright & Resonant)", "D Major  •  E Minor  •  F# Minor  •  G Major  •  A Major  •  B Minor",
-         "Great for upbeat strumming. Notice how D, G, and A form the classic 1-4-5 rock and blues progression."),
-        ("Key of A Major (Classic Rock & Country)", "A Major  •  B Minor  •  C# Minor  •  D Major  •  E Major  •  F# Minor",
-         "Uses the three big open major chords (A, D, E). Keep your index finger near the 2nd fret for fast transitions."),
+        ("KEY OF D MAJOR  —  Bright & Uplifting Acoustic", "D Major   •   E Minor   •   F# Minor   •   G Major   •   A Major   •   B Minor",
+         "Produces rich open-string resonance. D, G, and A form the classic 1-4-5 progression heard in timeless rock and blues songs."),
+        ("KEY OF A MAJOR  —  Classic Rock & Country", "A Major   •   B Minor   •   C# Minor   •   D Major   •   E Major   •   F# Minor",
+         "Uses the three bold open major chords (A, D, E). Keep your index finger hovering near the 2nd fret for effortless transitions."),
     ]
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_INNER, PAGE_HEIGHT - 75, "Songwriting Cheat Sheet: Chords That Sound Great Together")
-    y = PAGE_HEIGHT - 120
+    y = PAGE_HEIGHT - 115
     for ktitle, kchords, kdesc in keys_data:
         c.setFillColor(colors.HexColor("#F8FAFC"))
         c.setStrokeColor(colors.HexColor("#CBD5E1"))
-        c.roundRect(MARGIN_INNER, y - 95, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 105, 6, stroke=1, fill=1)
-        c.setFont("Helvetica-Bold", 12)
+        c.roundRect(MARGIN_INNER, y - 98, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 106, 6, stroke=1, fill=1)
+        c.setFont("Helvetica-Bold", 11.5)
         c.setFillColor(colors.HexColor("#0F172A"))
         c.drawString(MARGIN_INNER + 14, y - 12, ktitle)
         c.setFont("Helvetica-Bold", 10.5)
-        c.setFillColor(colors.HexColor("#1D4ED8"))
+        c.setFillColor(colors.HexColor("#D97706"))
         c.drawString(MARGIN_INNER + 14, y - 32, kchords)
-        c.setFont("Helvetica", 9.5)
-        c.setFillColor(colors.HexColor("#334155"))
-        c.drawString(MARGIN_INNER + 14, y - 54, kdesc[:92])
-        if len(kdesc) > 92:
-            c.drawString(MARGIN_INNER + 14, y - 68, kdesc[92:])
-        y -= 130
-    draw_footer(c, 9, "Chord Families & Keys")
+        draw_wrapped_text(c, kdesc, MARGIN_INNER + 14, y - 54, max_chars=86, line_height=14, font_size=9.5, color="#334155")
+        y -= 128
+    draw_footer(c, 9, "Songwriting Key Families")
     c.showPage()
 
-    # --- PAGE 10: CAPO TRANSPOSITION CHART ---
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 75, "Capo Transposition Reference Chart")
+    # --- PAGE 10: CAPO TRANSPOSITION MATRIX ---
+    draw_modern_header(c, MARGIN_OUTER, PAGE_WIDTH - MARGIN_OUTER, "Part II // Quick Reference", "Capo Transposition Matrix (Frets 1–7)")
     c.setFont("Helvetica", 10)
-    c.setFillColor(colors.HexColor("#374151"))
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 98, "Use a capo to play songs in any key using simple open chord shapes:")
+    c.setFillColor(colors.HexColor("#334155"))
+    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 112, "Place your capo on the fret number below to play difficult flat/sharp keys using easy open chord shapes:")
 
-    headers = ["Chord Shape", "Capo 1", "Capo 2", "Capo 3", "Capo 4", "Capo 5"]
+    headers = ["Open Shape", "Capo 1", "Capo 2", "Capo 3", "Capo 4", "Capo 5", "Capo 6", "Capo 7"]
     rows = [
-        ["C Shape", "C# / Db", "D", "D# / Eb", "E", "F"],
-        ["A Shape", "A# / Bb", "B", "C", "C# / Db", "D"],
-        ["G Shape", "G# / Ab", "A", "A# / Bb", "B", "C"],
-        ["E Shape", "F", "F# / Gb", "G", "G# / Ab", "A"],
-        ["D Shape", "D# / Eb", "E", "F", "F# / Gb", "G"],
-        ["Am Shape", "A#m / Bbm", "Bm", "Cm", "C#m / Dbm", "Dm"],
-        ["Em Shape", "Fm", "F#m / Gbm", "Gm", "G#m / Abm", "Am"],
+        ["C Shape", "C#", "D", "Eb", "E", "F", "F#", "G"],
+        ["A Shape", "Bb", "B", "C", "C#", "D", "Eb", "E"],
+        ["G Shape", "Ab", "A", "Bb", "B", "C", "C#", "D"],
+        ["E Shape", "F", "F#", "G", "Ab", "A", "Bb", "B"],
+        ["D Shape", "Eb", "E", "F", "F#", "G", "Ab", "A"],
+        ["Am Shape", "Bbm", "Bm", "Cm", "C#m", "Dm", "Ebm", "Em"],
+        ["Em Shape", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"],
     ]
     table_x = MARGIN_OUTER
-    table_y = PAGE_HEIGHT - 140
-    col_w = (PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER) / 6.0
+    table_y = PAGE_HEIGHT - 155
+    col_w = (PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER) / 8.0
     row_h = 34
 
     c.setFillColor(colors.HexColor("#1E293B"))
-    c.rect(table_x, table_y, col_w * 6, row_h, stroke=1, fill=1)
-    c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 10)
+    c.rect(table_x, table_y, col_w * 8, row_h, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#FBBF24"))
+    c.setFont("Helvetica-Bold", 9.5)
     for i, h in enumerate(headers):
         c.drawCentredString(table_x + i * col_w + col_w / 2, table_y + 12, h)
 
@@ -391,133 +469,143 @@ def build_interior_pdf(filename):
         ry = table_y - ((r_idx + 1) * row_h)
         c.setFillColor(colors.HexColor("#F8FAFC") if r_idx % 2 == 0 else colors.white)
         c.setStrokeColor(colors.HexColor("#CBD5E1"))
-        c.rect(table_x, ry, col_w * 6, row_h, stroke=1, fill=1)
+        c.rect(table_x, ry, col_w * 8, row_h, stroke=1, fill=1)
         for c_idx, val in enumerate(r_data):
             c.setFont("Helvetica-Bold" if c_idx == 0 else "Helvetica", 10)
-            c.setFillColor(colors.HexColor("#111827"))
+            c.setFillColor(colors.HexColor("#0F172A"))
             c.drawCentredString(table_x + c_idx * col_w + col_w / 2, ry + 12, val)
 
-    draw_footer(c, 10, "Capo Reference Chart")
+    draw_pro_tip_box(c, MARGIN_OUTER, PAGE_WIDTH - MARGIN_OUTER, 220,
+                     "Singers' Secret: If a song feels too low for your voice, clamp your capo on Fret 2 or 3 and play the exact same chord shapes you already know!")
+    draw_footer(c, 10, "Capo Transposition Matrix")
     c.showPage()
 
-    # --- PAGES 11 & 12: STRUMMING PATTERNS ---
+    # --- PAGES 11 & 12: VISUAL STRUMMING PATTERNS ---
     for p_idx in range(2):
         pg_num = 11 + p_idx
         left_m = MARGIN_INNER if pg_num % 2 == 1 else MARGIN_OUTER
-        c.setFont("Helvetica-Bold", 18)
-        c.setFillColor(colors.HexColor("#111827"))
-        c.drawString(left_m, PAGE_HEIGHT - 75, f"Part III: Must-Know Strumming Patterns ({p_idx+1}/2)")
-        c.setFont("Helvetica", 9.5)
-        c.setFillColor(colors.HexColor("#4B5563"))
-        c.drawString(left_m, PAGE_HEIGHT - 95, "D = Downstroke (toward floor)   |   U = Upstroke (toward ceiling)   |   - = Ghost strum (miss strings)")
+        right_x = PAGE_WIDTH - MARGIN_OUTER
+        draw_modern_header(c, left_m, right_x, f"Part III // Rhythm & Groove ({p_idx+1}/2)", "Must-Know Acoustic Strumming Patterns")
 
-        y = PAGE_HEIGHT - 135
-        for st_title, st_meta, st_pat, st_note in STRUMMING_PATTERNS[p_idx * 3 : (p_idx + 1) * 3]:
-            c.setFillColor(colors.HexColor("#FAFAFA"))
-            c.setStrokeColor(colors.HexColor("#D1D5DB"))
-            c.roundRect(left_m, y - 135, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 145, 6, stroke=1, fill=1)
+        y = PAGE_HEIGHT - 120
+        for st_title, st_meta, arrows, counts, st_note in STRUMMING_PATTERNS[p_idx * 3 : (p_idx + 1) * 3]:
+            box_w = right_x - left_m
+            c.setFillColor(colors.white)
+            c.setStrokeColor(colors.HexColor("#94A3B8"))
+            c.roundRect(left_m, y - 155, box_w, 162, 6, stroke=1, fill=1)
 
-            c.setFont("Helvetica-Bold", 13)
-            c.setFillColor(colors.HexColor("#111827"))
-            c.drawString(left_m + 15, y - 15, st_title)
+            c.setFillColor(colors.HexColor("#F1F5F9"))
+            c.rect(left_m + 1, y - 24, box_w - 2, 28, stroke=0, fill=1)
 
-            c.setFont("Helvetica-Oblique", 9.5)
-            c.setFillColor(colors.HexColor("#6B7280"))
-            c.drawRightString(PAGE_WIDTH - MARGIN_OUTER - 15, y - 15, st_meta)
+            c.setFont("Helvetica-Bold", 11.5)
+            c.setFillColor(colors.HexColor("#0F172A"))
+            c.drawString(left_m + 14, y - 14, st_title)
 
-            c.setFont("Courier-Bold", 16)
-            c.setFillColor(colors.HexColor("#B91C1C"))
-            c.drawCentredString(PAGE_WIDTH / 2, y - 58, st_pat)
+            c.setFont("Helvetica-Bold", 8.5)
+            c.setFillColor(colors.HexColor("#B45309"))
+            c.drawRightString(right_x - 14, y - 14, st_meta)
 
-            c.setFont("Helvetica", 9.5)
-            c.setFillColor(colors.HexColor("#374151"))
-            c.drawString(left_m + 15, y - 102, st_note[:95])
-            if len(st_note) > 95:
-                c.drawString(left_m + 15, y - 116, st_note[95:])
-            y -= 175
+            # Visual Beat Grid
+            step_w = (box_w - 40) / len(arrows)
+            for b_i, (arr, cnt) in enumerate(zip(arrows, counts)):
+                bx = left_m + 20 + b_i * step_w + step_w / 2
+                # Count badge
+                c.setFont("Helvetica-Bold", 9)
+                c.setFillColor(colors.HexColor("#64748B"))
+                c.drawCentredString(bx, y - 48, cnt)
+                # Strum Symbol
+                if arr == "D":
+                    c.setFillColor(colors.HexColor("#DC2626"))
+                    c.setFont("Helvetica-Bold", 16)
+                    c.drawCentredString(bx, y - 75, "↓ D")
+                elif arr == "U":
+                    c.setFillColor(colors.HexColor("#2563EB"))
+                    c.setFont("Helvetica-Bold", 16)
+                    c.drawCentredString(bx, y - 75, "↑ U")
+                elif arr == "X":
+                    c.setFillColor(colors.HexColor("#0F172A"))
+                    c.setFont("Helvetica-Bold", 16)
+                    c.drawCentredString(bx, y - 75, "✕")
+                else:
+                    c.setFillColor(colors.HexColor("#CBD5E1"))
+                    c.setFont("Helvetica-Bold", 16)
+                    c.drawCentredString(bx, y - 75, "•")
 
-        draw_footer(c, pg_num, "Strumming & Rhythm")
+            draw_wrapped_text(c, st_note, left_m + 14, y - 112, max_chars=86, line_height=13, font_size=9.2, color="#334155")
+            y -= 185
+
+        draw_footer(c, pg_num, "Strumming Patterns")
         c.showPage()
 
     # --- PAGE 13: FINGER EXERCISES ---
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_INNER, PAGE_HEIGHT - 75, "Part IV: Daily 10-Minute Finger Strength Drills")
-    y = PAGE_HEIGHT - 120
+    draw_modern_header(c, MARGIN_INNER, PAGE_WIDTH - MARGIN_OUTER, "Part IV // Muscle Memory", "Daily 10-Minute Finger Dexterity Drills")
+    y = PAGE_HEIGHT - 125
     for ex_title, ex_desc in EXERCISES:
-        c.setFont("Helvetica-Bold", 12)
-        c.setFillColor(colors.HexColor("#1E3A8A"))
+        c.setFont("Helvetica-Bold", 11.5)
+        c.setFillColor(colors.HexColor("#B45309"))
         c.drawString(MARGIN_INNER, y, ex_title)
         y -= 18
-        c.setFont("Helvetica", 10)
-        c.setFillColor(colors.HexColor("#374151"))
-        words = ex_desc.split()
-        line = ""
-        for w in words:
-            if c.stringWidth(line + w, "Helvetica", 10) < (PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER):
-                line += w + " "
-            else:
-                c.drawString(MARGIN_INNER, y, line)
-                y -= 14
-                line = w + " "
-        c.drawString(MARGIN_INNER, y, line)
-        y -= 32
-    draw_footer(c, 13, "Finger Strength Drills")
+        y = draw_wrapped_text(c, ex_desc, MARGIN_INNER, y, max_chars=88, line_height=14, font_size=10, color="#1E293B")
+        y -= 22
+    draw_pro_tip_box(c, MARGIN_INNER, PAGE_WIDTH - MARGIN_OUTER, 145,
+                     "Always practice Drill 01 and Drill 02 with a free metronome app set to 60 BPM. Only increase speed by 5 BPM once you play cleanly 4 times in a row.")
+    draw_footer(c, 13, "Finger Dexterity Drills")
     c.showPage()
 
     # --- PAGE 14: CLASSIC PROGRESSIONS ---
-    c.setFont("Helvetica-Bold", 18)
-    c.setFillColor(colors.HexColor("#111827"))
-    c.drawString(MARGIN_OUTER, PAGE_HEIGHT - 75, "Part V: 5 Famous Progressions to Practice Today")
+    draw_modern_header(c, MARGIN_OUTER, PAGE_WIDTH - MARGIN_OUTER, "Part V // Real Song Application", "5 Hit Chord Progressions to Play Today")
     progs = [
-        ("1. The Pop Anthem (I - V - vi - IV)", "G   →   D   →   Em   →   C", "Used in hundreds of hit songs. Practice keeping your ring finger anchored when moving from G to D."),
-        ("2. The 50s Ballad Progression (I - vi - IV - V)", "C   →   Am   →   F (or Dm)   →   G", "Smooth, nostalgic, and ideal for slow 6/8 waltz strumming."),
-        ("3. The Acoustic Folk Walkdown", "G   →   Cadd9   →   Em7   →   D", "Keep your Ring (3) and Pinky (4) fingers planted on the 3rd fret of the B and e strings for all four chords!"),
-        ("4. The Emotional Minor Loop", "Am   →   F   →   C   →   G", "Dramatic and expressive. Great for fingerpicking or slow dynamic strumming."),
-        ("5. Classic 3-Chord Rock & Country", "A   →   D   →   E   →   A", "Focus on clean, punchy downstrokes and muting unwanted bass strings on the D chord."),
+        ("01. THE POP ANTHEM  (I – V – vi – IV)", "G    →    D    →    Em    →    C",
+         "Heard in hundreds of chart-topping songs. Keep your Ring finger (3) anchored on the 2nd string 3rd fret when moving from G to D."),
+        ("02. THE 50s BALLAD LOOP  (I – vi – IV – V)", "C    →    Am    →    F (or Dm)    →    G",
+         "Warm, nostalgic, and timeless. Pair this progression with Strumming Pattern #04 (Slow 6/8 Waltz)."),
+        ("03. MODERN ACOUSTIC WALKDOWN", "G    →    Cadd9    →    Em7    →    D",
+         "Keep your Ring (3) and Pinky (4) fingers locked on the 3rd fret of the B and e strings across all four chords for a lush studio sound!"),
+        ("04. EMOTIONAL MINOR PROGRESSION", "Am    →    F    →    C    →    G",
+         "Dramatic and expressive. Sounds amazing with slow dynamics—strum softly on Am and F, then build volume on C and G."),
+        ("05. CLASSIC 3-CHORD ROCK & COUNTRY", "A    →    D    →    E    →    A",
+         "Focus on crisp, confident downstrokes and avoid hitting the thick 6th string when strumming the D Major chord."),
     ]
     y = PAGE_HEIGHT - 120
     for ptitle, pchords, pnote in progs:
-        c.setFont("Helvetica-Bold", 12)
-        c.setFillColor(colors.HexColor("#111827"))
+        c.setFont("Helvetica-Bold", 11.5)
+        c.setFillColor(colors.HexColor("#0F172A"))
         c.drawString(MARGIN_OUTER, y, ptitle)
         c.setFont("Courier-Bold", 13)
-        c.setFillColor(colors.HexColor("#047857"))
-        c.drawString(MARGIN_OUTER + 15, y - 20, pchords)
-        c.setFont("Helvetica", 9.5)
-        c.setFillColor(colors.HexColor("#4B5563"))
-        c.drawString(MARGIN_OUTER + 15, y - 38, pnote)
-        y -= 75
-    draw_footer(c, 14, "Classic Chord Progressions")
+        c.setFillColor(colors.HexColor("#D97706"))
+        c.drawString(MARGIN_OUTER + 14, y - 20, pchords)
+        draw_wrapped_text(c, pnote, MARGIN_OUTER + 14, y - 38, max_chars=88, line_height=13, font_size=9.5, color="#475569")
+        y -= 82
+    draw_footer(c, 14, "Hit Chord Progressions")
     c.showPage()
 
     # --- PAGES 15 to 20: 30-DAY PRACTICE LOG ---
     for log_pg in range(6):
         pg_num = 15 + log_pg
         left_m = MARGIN_INNER if pg_num % 2 == 1 else MARGIN_OUTER
-        c.setFont("Helvetica-Bold", 17)
-        c.setFillColor(colors.HexColor("#111827"))
-        c.drawString(left_m, PAGE_HEIGHT - 72, f"Part VI: 30-Day Guitar Practice Log (Days {log_pg*5 + 1}–{(log_pg+1)*5})")
+        right_x = PAGE_WIDTH - MARGIN_OUTER
+        draw_modern_header(c, left_m, right_x, "Part VI // Consistency Tracker", f"30-Day Guitar Practice Log (Days {log_pg*5 + 1:02d}–{(log_pg+1)*5:02d})")
 
-        y = PAGE_HEIGHT - 105
+        y = PAGE_HEIGHT - 115
         for d in range(5):
             day_num = log_pg * 5 + d + 1
             c.setStrokeColor(colors.HexColor("#94A3B8"))
             c.setFillColor(colors.HexColor("#F8FAFC"))
-            c.roundRect(left_m, y - 105, PAGE_WIDTH - MARGIN_INNER - MARGIN_OUTER, 112, 5, stroke=1, fill=1)
+            c.roundRect(left_m, y - 102, right_x - left_m, 108, 5, stroke=1, fill=1)
 
-            c.setFont("Helvetica-Bold", 11)
+            c.setFont("Helvetica-Bold", 10.5)
             c.setFillColor(colors.HexColor("#0F172A"))
-            c.drawString(left_m + 12, y - 12, f"DAY {day_num}   |   Date: ____ / ____ / 20____")
-            c.setFont("Helvetica", 9.5)
-            c.drawRightString(PAGE_WIDTH - MARGIN_OUTER - 12, y - 12, "Practice Time: _____ mins   |   Metronome BPM: _____")
+            c.drawString(left_m + 12, y - 12, f"DAY {day_num:02d}   |   Date: ____ / ____ / 20____")
+            c.setFont("Helvetica-Bold", 9)
+            c.setFillColor(colors.HexColor("#B45309"))
+            c.drawRightString(right_x - 12, y - 12, "Duration: _____ mins   |   Metronome: _____ BPM")
 
             c.setFont("Helvetica", 9.5)
             c.setFillColor(colors.HexColor("#334155"))
-            c.drawString(left_m + 12, y - 34, "[  ] Tuned Guitar     [  ] 5-Min Spider Warmup     [  ] Chord Transitions     [  ] Strumming Rhythm")
-            c.drawString(left_m + 12, y - 56, "Chords / Song Practiced: _________________________________________________________________")
-            c.drawString(left_m + 12, y - 78, "Notes / Breakthroughs: ___________________________________________________________________")
-            y -= 126
+            c.drawString(left_m + 12, y - 33, "☐ Tuned Guitar      ☐ 5-Min Spider Drill      ☐ Chord Transitions      ☐ Strumming Groove")
+            c.drawString(left_m + 12, y - 55, "Chords / Song Practiced: _________________________________________________________________")
+            c.drawString(left_m + 12, y - 77, "Breakthroughs & Focus Areas: ____________________________________________________________")
+            y -= 122
 
         draw_footer(c, pg_num, "30-Day Practice Log")
         c.showPage()
@@ -527,20 +615,21 @@ def build_interior_pdf(filename):
         left_m = MARGIN_INNER if pg_num % 2 == 1 else MARGIN_OUTER
         right_x = PAGE_WIDTH - MARGIN_OUTER
 
-        c.setFont("Helvetica-Bold", 11)
-        c.setFillColor(colors.HexColor("#111827"))
-        c.drawString(left_m, PAGE_HEIGHT - 65, "Song Title: _____________________________________________")
-        c.setFont("Helvetica", 9.5)
-        c.drawRightString(right_x, PAGE_HEIGHT - 65, "Key: _______   Capo: _____   BPM: _____")
+        c.setFont("Helvetica-Bold", 10.5)
+        c.setFillColor(colors.HexColor("#0F172A"))
+        c.drawString(left_m, PAGE_HEIGHT - 65, "SONG TITLE: ____________________________________________")
+        c.setFont("Helvetica-Bold", 9)
+        c.setFillColor(colors.HexColor("#475569"))
+        c.drawRightString(right_x, PAGE_HEIGHT - 65, "KEY: ______   CAPO: ____   BPM: _____")
 
-        mini_y = PAGE_HEIGHT - 140
+        mini_y = PAGE_HEIGHT - 138
         for b in range(5):
             bx = left_m + b * 104
-            c.setFont("Helvetica", 8)
+            c.setFont("Helvetica-Bold", 7.5)
             c.setFillColor(colors.HexColor("#64748B"))
-            c.drawString(bx + 12, mini_y + 46, "Chord: ________")
-            c.setStrokeColor(colors.HexColor("#475569"))
-            c.setLineWidth(1.5)
+            c.drawString(bx + 12, mini_y + 45, "CHORD: _______")
+            c.setStrokeColor(colors.HexColor("#1E293B"))
+            c.setLineWidth(1.8)
             c.line(bx + 12, mini_y + 40, bx + 72, mini_y + 40)
             c.setLineWidth(0.6)
             for f in range(1, 5):
@@ -548,10 +637,10 @@ def build_interior_pdf(filename):
             for s in range(6):
                 c.line(bx + 12 + s * 12, mini_y, bx + 12 + s * 12, mini_y + 40)
 
-        staff_y = PAGE_HEIGHT - 185
+        staff_y = PAGE_HEIGHT - 182
         for st in range(6):
-            c.setFont("Helvetica-Bold", 9)
-            c.setFillColor(colors.HexColor("#1E293B"))
+            c.setFont("Helvetica-Bold", 8.5)
+            c.setFillColor(colors.HexColor("#0F172A"))
             c.drawString(left_m, staff_y - 9, "T")
             c.drawString(left_m, staff_y - 21, "A")
             c.drawString(left_m, staff_y - 33, "B")
@@ -562,17 +651,17 @@ def build_interior_pdf(filename):
                 ly = staff_y - (line_i * 7.5)
                 c.line(left_m + 14, ly, right_x, ly)
 
-            c.setLineWidth(0.9)
+            c.setLineWidth(1.0)
             c.line(left_m + 14, staff_y, left_m + 14, staff_y - 37.5)
             c.line(left_m + (right_x - left_m) / 2, staff_y, left_m + (right_x - left_m) / 2, staff_y - 37.5)
             c.line(right_x, staff_y, right_x, staff_y - 37.5)
             staff_y -= 86
 
-        draw_footer(c, pg_num, "Guitar Tablature & Songwriting Sheet")
+        draw_footer(c, pg_num, "Guitar Tablature & Songwriting Worksheet")
         c.showPage()
 
     c.save()
-    print(f"Generated Interior PDF: {filename}")
+    print(f"Generated Modern Interior PDF: {filename}")
 
 def build_cover_pdf(filename):
     inch = 72.0
@@ -585,87 +674,98 @@ def build_cover_pdf(filename):
     total_h = bleed + trim_h + bleed
 
     c = canvas.Canvas(filename, pagesize=(total_w, total_h))
-    c.setTitle("Acoustic Guitar Guide Cover")
+    c.setTitle("Acoustic Guitar Guide Bestseller Cover")
 
-    c.setFillColor(colors.HexColor("#14181F"))
+    # Deep Studio Espresso/Charcoal Base
+    c.setFillColor(colors.HexColor("#0D0F12"))
     c.rect(0, 0, total_w, total_h, stroke=0, fill=1)
 
     front_x = bleed + trim_w + spine_w
     back_x = bleed
 
-    center_fx = front_x + trim_w / 2
-    center_fy = total_h * 0.44
-    c.setStrokeColor(colors.HexColor("#D97706"))
-    c.setLineWidth(3)
-    c.circle(center_fx, center_fy, 135, stroke=1, fill=0)
-    c.setStrokeColor(colors.HexColor("#F59E0B"))
-    c.setLineWidth(1)
-    c.circle(center_fx, center_fy, 125, stroke=1, fill=0)
-    c.setFillColor(colors.HexColor("#0B0D11"))
-    c.circle(center_fx, center_fy, 118, stroke=0, fill=1)
+    # Draw High-Resolution Photorealistic Guitar Image on Front Cover if available
+    if os.path.exists("guitar_hero.png"):
+        c.drawImage("guitar_hero.png", front_x - 4, 0, width=trim_w + bleed + 4, height=total_h, preserveAspectRatio=False)
 
-    string_offsets = [-30, -18, -6, 6, 18, 30]
-    for idx, off in enumerate(string_offsets):
-        c.setStrokeColor(colors.HexColor("#EAB308") if idx < 3 else colors.HexColor("#E2E8F0"))
-        c.setLineWidth(2.2 - idx * 0.22)
-        c.line(center_fx + off, bleed, center_fx + off, total_h - bleed)
+    # Top Dark Gradient Header Overlay for Ultra-Crisp Typography
+    c.setFillColor(colors.HexColor("#0A0C0E"))
+    c.rect(front_x - 2, total_h - 275, trim_w + bleed + 2, 275, stroke=0, fill=1)
 
-    c.setFillColor(colors.HexColor("#14181F"))
-    c.rect(front_x + 36, total_h - 260, trim_w - 72, 185, stroke=0, fill=1)
-
+    # Accent Gold Rule
     c.setFillColor(colors.HexColor("#F59E0B"))
-    c.setFont("Helvetica-Bold", 13)
-    c.drawCentredString(center_fx, total_h - 95, "COMPLETE STUDIO & PRACTICE EDITION")
+    c.rect(front_x - 2, total_h - 278, trim_w + bleed + 2, 3, stroke=0, fill=1)
 
+    center_fx = front_x + trim_w / 2
+
+    # Bestseller-Style Top Pill Badge
+    badge_w = 270
+    badge_h = 24
+    c.setFillColor(colors.HexColor("#D97706"))
+    c.roundRect(center_fx - badge_w / 2, total_h - 68, badge_w, badge_h, 12, stroke=0, fill=1)
     c.setFillColor(colors.white)
-    c.setFont("Helvetica-Bold", 34)
-    c.drawCentredString(center_fx, total_h - 140, "THE ULTIMATE BEGINNER'S")
-    c.drawCentredString(center_fx, total_h - 180, "ACOUSTIC GUITAR")
+    c.setFont("Helvetica-Bold", 9.5)
+    c.drawCentredString(center_fx, total_h - 59, "COMPLETE STUDIO & PRACTICE EDITION  •  120 PAGES")
+
+    # Main Front Cover Title
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 33)
+    c.drawCentredString(center_fx, total_h - 115, "THE ULTIMATE BEGINNER'S")
+    c.drawCentredString(center_fx, total_h - 154, "ACOUSTIC GUITAR")
+
     c.setFillColor(colors.HexColor("#FBBF24"))
-    c.setFont("Helvetica-Bold", 26)
-    c.drawCentredString(center_fx, total_h - 218, "CHORD & PRACTICE GUIDE")
+    c.setFont("Helvetica-Bold", 25)
+    c.drawCentredString(center_fx, total_h - 190, "CHORD & PRACTICE GUIDE")
 
-    c.setFillColor(colors.HexColor("#CBD5E1"))
-    c.setFont("Helvetica", 12)
-    c.drawCentredString(center_fx, total_h - 246, "Essential Open Chords  •  Strumming Patterns  •  Finger Drills  •  100 Tab Pages")
+    c.setFillColor(colors.HexColor("#E2E8F0"))
+    c.setFont("Helvetica", 11.5)
+    c.drawCentredString(center_fx, total_h - 222, "Master Essential Open Chords, Fretboard Maps, Strumming Grooves,")
+    c.drawCentredString(center_fx, total_h - 238, "Finger Dexterity Drills & 100 Songwriting Tablature Sheets")
 
-    c.setFillColor(colors.HexColor("#14181F"))
-    c.rect(front_x + 120, bleed + 35, trim_w - 240, 48, stroke=0, fill=1)
+    # Bottom Dark Author Strip
+    c.setFillColor(colors.HexColor("#0A0C0E"))
+    c.rect(front_x - 2, 0, trim_w + bleed + 2, 68, stroke=0, fill=1)
+    c.setFillColor(colors.HexColor("#F59E0B"))
+    c.rect(front_x - 2, 68, trim_w + bleed + 2, 2.5, stroke=0, fill=1)
+
     c.setFillColor(colors.white)
     c.setFont("Helvetica-Bold", 16)
-    c.drawCentredString(center_fx, bleed + 54, "MD MOINUL ISLAM")
+    c.drawCentredString(center_fx, 34, "MD MOINUL ISLAM")
 
+    # Spine (Clean, non-overlapping)
+    c.setFillColor(colors.HexColor("#0A0C0E"))
+    c.rect(bleed + trim_w, 0, spine_w, total_h, stroke=0, fill=1)
     c.saveState()
     spine_center_x = bleed + trim_w + spine_w / 2
     c.translate(spine_center_x, total_h / 2)
     c.rotate(-90)
     c.setFillColor(colors.HexColor("#FBBF24"))
-    c.setFont("Helvetica-Bold", 9.5)
-    c.drawCentredString(0, -3, "THE ULTIMATE BEGINNER'S ACOUSTIC GUITAR CHORD & PRACTICE GUIDE   |   MD MOINUL ISLAM")
+    c.setFont("Helvetica-Bold", 6.5)
+    c.drawCentredString(0, -2.2, "ACOUSTIC GUITAR CHORD & PRACTICE GUIDE  |  MD MOINUL ISLAM")
     c.restoreState()
 
+    # Back Cover Design
     bx_margin = back_x + 54
     c.setFillColor(colors.HexColor("#FBBF24"))
-    c.setFont("Helvetica-Bold", 20)
-    c.drawString(bx_margin, total_h - 110, "Learn Faster. Strum Cleaner. Write Your Own Music.")
+    c.setFont("Helvetica-Bold", 19)
+    c.drawString(bx_margin, total_h - 105, "Learn Faster. Strum Cleaner. Write Your Own Music.")
 
-    c.setFillColor(colors.HexColor("#E2E8F0"))
+    c.setFillColor(colors.HexColor("#CBD5E1"))
     c.setFont("Helvetica", 11.5)
     back_text = [
-        "Stop scrolling through confusing online charts and start building real",
+        "Stop wasting hours on confusing online charts and start building real",
         "muscle memory. Designed specifically for acoustic and electric guitar",
-        "beginners, this all-in-one handbook combines clear visual chord diagrams",
-        "with structured daily practice tools.",
+        "beginners, this all-in-one studio handbook combines crystal-clear chord",
+        "diagrams with structured daily practice tools.",
         "",
         "Inside This Complete Handbook:",
         "  ✓  12 Essential Open & Transition Chords with Finger Placements",
-        "  ✓  Songwriting Key Cheat Sheets & Full Capo Transposition Chart",
-        "  ✓  6 Versatile Strumming Patterns for Pop, Folk, Rock & Ballads",
+        "  ✓  Complete 12-Fret Note Map & Capo Transposition Matrix",
+        "  ✓  6 Visual Strumming Grooves for Pop, Folk, Rock & Ballads",
         "  ✓  10-Minute Finger Dexterity Drills to Eliminate Fret Buzz",
         "  ✓  30-Day Guided Practice Logbook to Track Your Daily Progress",
         "  ✓  100 Blank Guitar Tablature & Chord Diagram Worksheets"
     ]
-    by = total_h - 155
+    by = total_h - 150
     for line in back_text:
         if line.startswith("Inside"):
             c.setFont("Helvetica-Bold", 12.5)
@@ -679,6 +779,7 @@ def build_cover_pdf(filename):
         c.drawString(bx_margin, by, line)
         by -= 22
 
+    # KDP Barcode Safe Box
     barcode_w = 2.0 * inch
     barcode_h = 1.2 * inch
     barcode_x = back_x + trim_w - barcode_w - 36
@@ -687,7 +788,7 @@ def build_cover_pdf(filename):
     c.rect(barcode_x, barcode_y, barcode_w, barcode_h, stroke=0, fill=1)
 
     c.save()
-    print(f"Generated Cover PDF: {filename}")
+    print(f"Generated Bestseller Cover PDF: {filename}")
 
 if __name__ == "__main__":
     os.makedirs("output", exist_ok=True)
