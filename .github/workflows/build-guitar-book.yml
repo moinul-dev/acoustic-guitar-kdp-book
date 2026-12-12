@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-pdf:
+  build-files:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -15,14 +15,16 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install ReportLab
-        run: pip install reportlab
+      - name: Install Dependencies
+        run: pip install reportlab pillow
 
-      - name: Generate Interior and Cover PDFs
-        run: python generate_guitar_book.py
+      - name: Generate Paperback PDFs and Kindle EPUB
+        run: |
+          python generate_guitar_book.py
+          python generate_guitar_ebook.py
 
       - name: Upload KDP Ready Files
         uses: actions/upload-artifact@v4
         with:
-          name: KDP-Acoustic-Guitar-Book-Files
-          path: output/*.pdf
+          name: KDP-Acoustic-Guitar-Complete-Package
+          path: output/*
